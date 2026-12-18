@@ -4619,26 +4619,6 @@
     ]
   },
   {
-    "name": "Aniyomi: HentaiZM",
-    "pkg": "eu.kanade.tachiyomi.animeextension.tr.hentaizm",
-    "apk": "aniyomi-tr.hentaizm-v14.9-debug.apk",
-    "lang": "tr",
-    "code": 9,
-    "version": "14.9",
-    "nsfw": 1,
-    "hasReadme": 0,
-    "hasChangelog": 0,
-    "sources": [
-      {
-        "name": "HentaiZM",
-        "lang": "tr",
-        "id": "9058842310298227429",
-        "baseUrl": "https://www.hentaizm6.online/",
-        "versionId": 1
-      }
-    ]
-  },
-  {
     "name": "Aniyomi: TRAnimeCI",
     "pkg": "eu.kanade.tachiyomi.animeextension.tr.tranimeci",
     "apk": "aniyomi-tr.tranimeci-v14.5-debug.apk",
