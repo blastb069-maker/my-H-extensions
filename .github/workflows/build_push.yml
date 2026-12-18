@@ -167,7 +167,7 @@ jobs:
       - name: Deploy to repo branch
         uses: peaceiris/actions-gh-pages@v4
         with:
-          github_token: ${{ secrets.CI_COMMIT_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./repo
           publish_branch: repo
           keep_files: false
