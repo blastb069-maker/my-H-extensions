@@ -28,7 +28,7 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
         val app = Class.forName("android.app.ActivityThread")
             .getMethod("currentApplication")
             .invoke(null) as android.app.Application
-        app.getSharedPreferences("source_${id}", 0)
+        app.getSharedPreferences("source_$id", 0)
     }
 
     // ── Popular ──────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
         GET("$baseUrl/archive?sort=date&page=$page")
 
     override fun latestUpdatesSelector() = popularAnimeSelector()
-    override fun latestUpdatesFromElement(e: Element) = popularAnimeFromElement(e)
+    override fun latestUpdatesFromElement(element: Element) = popularAnimeFromElement(element)
     override fun latestUpdatesNextPageSelector() = popularAnimeNextPageSelector()
 
     // ── Search ───────────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
     }
 
     override fun searchAnimeSelector() = popularAnimeSelector()
-    override fun searchAnimeFromElement(e: Element) = popularAnimeFromElement(e)
+    override fun searchAnimeFromElement(element: Element) = popularAnimeFromElement(element)
     override fun searchAnimeNextPageSelector() = popularAnimeNextPageSelector()
 
     // ── Details ──────────────────────────────────────────────────────────────
@@ -91,8 +91,8 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
         val txt = document.text()
         status = when {
             txt.contains("In corso") -> SAnime.ONGOING
-            txt.contains("Finito")   -> SAnime.COMPLETED
-            else                     -> SAnime.UNKNOWN
+            txt.contains("Finito") -> SAnime.COMPLETED
+            else -> SAnime.UNKNOWN
         }
     }
 
@@ -113,7 +113,7 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
             }.reversed()
 
     override fun episodeListSelector() = throw UnsupportedOperationException()
-    override fun episodeFromElement(e: Element) = throw UnsupportedOperationException()
+    override fun episodeFromElement(element: Element) = throw UnsupportedOperationException()
 
     // ── Video ─────────────────────────────────────────────────────────────────
 
@@ -173,43 +173,94 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
     }
 
     override fun videoListSelector() = throw UnsupportedOperationException()
-    override fun videoFromElement(e: Element) = throw UnsupportedOperationException()
+    override fun videoFromElement(element: Element) = throw UnsupportedOperationException()
     override fun videoUrlParse(document: Document) = throw UnsupportedOperationException()
 
     // ── Filters ───────────────────────────────────────────────────────────────
 
-    abstract class SelectFilter(name: String, val param: String, val labels: Array<String>, val vals: Array<String>)
-        : AnimeFilter.Select<String>(name, labels) {
-        fun addTo(b: okhttp3.HttpUrl.Builder) { if (state != 0) b.addQueryParameter(param, vals[state]) }
+    abstract class SelectFilter(
+        name: String,
+        val param: String,
+        val labels: Array<String>,
+        val vals: Array<String>,
+    ) : AnimeFilter.Select<String>(name, labels) {
+        fun addTo(b: okhttp3.HttpUrl.Builder) {
+            if (state != 0) b.addQueryParameter(param, vals[state])
+        }
     }
 
-    private class GenreFilter : SelectFilter("Genere", "genre",
-        arrayOf("Tutti","3D","Ahegao","Anal","BDSM","Big Boobs","Blow Job","Bondage","Boob Job","Censored","Comedy","Cosplay","Creampie","Dark Skin","Facial","Fantasy","Filmed","Foot Job","Futanari","Gangbang","Glasses","Hand Job","Harem","Horror","Incest","Lactation","Maid","Masturbation","Milf","Mind Break","Mind Control","Monster","Nekomimi","NTR","Nurse","Orgy","Plot","POV","Pregnant","Public Sex","Rimjob","Scat","School Girl","Softcore","Swimsuit","Teacher","Tentacle","Threesome","Toys","Trap","Tsundere","Ugly Bastard","Uncensored","Vanilla","Virgin","Watersports","X-Ray","Yaoi","Yuri"),
-        arrayOf("","3d","ahegao","anal","bdsm","big-boobs","blow-job","bondage","boob-job","censored","comedy","cosplay","creampie","dark-skin","facial","fantasy","filmed","foot-job","futanari","gangbang","glasses","hand-job","harem","horror","incest","lactation","maid","masturbation","milf","mind-break","mind-control","monster","nekomimi","ntr","nurse","orgy","plot","pov","pregnant","public-sex","rimjob","scat","school-girl","softcore","swimsuit","teacher","tentacle","threesome","toys","trap","tsundere","ugly-bastard","uncensored","vanilla","virgin","watersports","x-ray","yaoi","yuri"))
+    private class GenreFilter : SelectFilter(
+        "Genere",
+        "genre",
+        arrayOf(
+            "Tutti", "3D", "Ahegao", "Anal", "BDSM", "Big Boobs", "Blow Job",
+            "Bondage", "Boob Job", "Censored", "Comedy", "Cosplay", "Creampie",
+            "Dark Skin", "Facial", "Fantasy", "Filmed", "Foot Job", "Futanari",
+            "Gangbang", "Glasses", "Hand Job", "Harem", "Horror", "Incest",
+            "Lactation", "Maid", "Masturbation", "Milf", "Mind Break", "Mind Control",
+            "Monster", "Nekomimi", "NTR", "Nurse", "Orgy", "Plot", "POV", "Pregnant",
+            "Public Sex", "Rimjob", "Scat", "School Girl", "Softcore", "Swimsuit",
+            "Teacher", "Tentacle", "Threesome", "Toys", "Trap", "Tsundere",
+            "Ugly Bastard", "Uncensored", "Vanilla", "Virgin", "Watersports",
+            "X-Ray", "Yaoi", "Yuri",
+        ),
+        arrayOf(
+            "", "3d", "ahegao", "anal", "bdsm", "big-boobs", "blow-job",
+            "bondage", "boob-job", "censored", "comedy", "cosplay", "creampie",
+            "dark-skin", "facial", "fantasy", "filmed", "foot-job", "futanari",
+            "gangbang", "glasses", "hand-job", "harem", "horror", "incest",
+            "lactation", "maid", "masturbation", "milf", "mind-break", "mind-control",
+            "monster", "nekomimi", "ntr", "nurse", "orgy", "plot", "pov", "pregnant",
+            "public-sex", "rimjob", "scat", "school-girl", "softcore", "swimsuit",
+            "teacher", "tentacle", "threesome", "toys", "trap", "tsundere",
+            "ugly-bastard", "uncensored", "vanilla", "virgin", "watersports",
+            "x-ray", "yaoi", "yuri",
+        ),
+    )
 
-    private class YearFilter : SelectFilter("Anno", "year",
-        arrayOf("Tutti","2026","2025","2024","2023","2022","2021","2020","2019","2018","2017","2016","2015","2014","2013","2012","2011","2010","2009","2008","2007","2006","2005","2004","2003","2002","2001","2000","1999","1998","1997","1996"),
-        arrayOf("","2026","2025","2024","2023","2022","2021","2020","2019","2018","2017","2016","2015","2014","2013","2012","2011","2010","2009","2008","2007","2006","2005","2004","2003","2002","2001","2000","1999","1998","1997","1996"))
+    private class YearFilter : SelectFilter(
+        "Anno",
+        "year",
+        arrayOf("Tutti") + (2026 downTo 1996).map { it.toString() }.toTypedArray(),
+        arrayOf("") + (2026 downTo 1996).map { it.toString() }.toTypedArray(),
+    )
 
-    private class StatusFilter : SelectFilter("Stato", "status",
-        arrayOf("Tutti","Finito","In corso","Non rilasciato","Droppato"),
-        arrayOf("","Finito","In corso","Non rilasciato","Droppato"))
+    private class StatusFilter : SelectFilter(
+        "Stato",
+        "status",
+        arrayOf("Tutti", "Finito", "In corso", "Non rilasciato", "Droppato"),
+        arrayOf("", "Finito", "In corso", "Non rilasciato", "Droppato"),
+    )
 
-    private class TypeFilter : SelectFilter("Tipo", "type",
-        arrayOf("Tutti","OVA","ONA","Special"),
-        arrayOf("","OVA","ONA","Special"))
+    private class TypeFilter : SelectFilter(
+        "Tipo",
+        "type",
+        arrayOf("Tutti", "OVA", "ONA", "Special"),
+        arrayOf("", "OVA", "ONA", "Special"),
+    )
 
-    private class LangFilter : SelectFilter("Lingua", "language",
-        arrayOf("Tutte","SUB ITA","SUB ENG","DUB ITA"),
-        arrayOf("","SUB ITA","SUB ENG","DUB ITA"))
+    private class LangFilter : SelectFilter(
+        "Lingua",
+        "language",
+        arrayOf("Tutte", "SUB ITA", "SUB ENG", "DUB ITA"),
+        arrayOf("", "SUB ITA", "SUB ENG", "DUB ITA"),
+    )
 
-    private class SortFilter : SelectFilter("Ordina per", "sort",
-        arrayOf("Standard","Ultime aggiunte","Più visti","A-Z","Voto maggiore"),
-        arrayOf("","date","views","alphabetical","rating"))
+    private class SortFilter : SelectFilter(
+        "Ordina per",
+        "sort",
+        arrayOf("Standard", "Ultime aggiunte", "Più visti", "A-Z", "Voto maggiore"),
+        arrayOf("", "date", "views", "alphabetical", "rating"),
+    )
 
     override fun getFilterList() = AnimeFilterList(
         AnimeFilter.Header("I filtri vengono ignorati con la ricerca testuale"),
-        GenreFilter(), YearFilter(), StatusFilter(), TypeFilter(), LangFilter(), SortFilter(),
+        GenreFilter(),
+        YearFilter(),
+        StatusFilter(),
+        TypeFilter(),
+        LangFilter(),
+        SortFilter(),
     )
 
     // ── Preferences ───────────────────────────────────────────────────────────
@@ -218,10 +269,13 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
         ListPreference(screen.context).apply {
             key = "preferred_quality"
             title = "Qualità preferita"
-            entries = arrayOf("1080p","720p","480p","360p","240p")
-            entryValues = arrayOf("1080","720","480","360","240")
-            setDefaultValue("1080"); summary = "%s"
-            setOnPreferenceChangeListener { _, v -> preferences.edit().putString(key, v as String).commit() }
+            entries = arrayOf("1080p", "720p", "480p", "360p", "240p")
+            entryValues = arrayOf("1080", "720", "480", "360", "240")
+            setDefaultValue("1080")
+            summary = "%s"
+            setOnPreferenceChangeListener { _, v ->
+                preferences.edit().putString(key, v as String).commit()
+            }
         }.also(screen::addPreference)
     }
 }
