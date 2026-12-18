@@ -129,10 +129,12 @@ jobs:
           path: "src/**/build/outputs/apk/**/*.apk"
           retention-days: 1
 
-  publish:
-    name: Publish repo
-    needs: build_individual
-    runs-on: ubuntu-latest
+publish:
+  name: Publish repo
+  needs: build_individual
+  runs-on: ubuntu-latest
+  permissions:
+    contents: write
     steps:
       - name: Download APKs
         uses: actions/download-artifact@v4
