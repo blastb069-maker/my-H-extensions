@@ -33,7 +33,11 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
     }
 
     private fun formatTitle(titlestring: String): String =
-        titlestring.replace("(ITA) ITA", "Dub ITA").replace("(ITA)", "Dub ITA").replace("Sub ITA", "").trim()
+        titlestring
+            .replace("(ITA) ITA", "Dub ITA")
+            .replace("(ITA)", "Dub ITA")
+            .replace("Sub ITA", "")
+            .trim()
 
     // ── Popular (/toplist usa a.hs-rankrow) ──────────────────────────────────
 
@@ -105,8 +109,8 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
         val txt = document.text()
         anime.status = when {
             txt.contains("In corso", true) -> SAnime.ONGOING
-            txt.contains("Finito", true)   -> SAnime.COMPLETED
-            else                           -> SAnime.UNKNOWN
+            txt.contains("Finito", true) -> SAnime.COMPLETED
+            else -> SAnime.UNKNOWN
         }
         return anime
     }
@@ -183,19 +187,70 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
     internal class Genre(val id: String) : AnimeFilter.CheckBox(id)
     private class GenreList(genres: List<Genre>) : AnimeFilter.Group<Genre>("Generi", genres)
     private fun getGenres() = listOf(
-        Genre("3D"), Genre("Ahegao"), Genre("Anal"), Genre("BDSM"), Genre("Big Boobs"),
-        Genre("Blow Job"), Genre("Bondage"), Genre("Boob Job"), Genre("Censored"), Genre("Comedy"),
-        Genre("Cosplay"), Genre("Creampie"), Genre("Dark Skin"), Genre("Erotic Game"), Genre("Facial"),
-        Genre("Fantasy"), Genre("Filmed"), Genre("Foot Job"), Genre("Futanari"), Genre("Gangbang"),
-        Genre("Glasses"), Genre("Hand Job"), Genre("Harem"), Genre("HD"), Genre("Horror"),
-        Genre("Incest"), Genre("Inflation"), Genre("Lactation"), Genre("Loli"), Genre("Maid"),
-        Genre("Masturbation"), Genre("Milf"), Genre("Mind Break"), Genre("Mind Control"), Genre("Monster"),
-        Genre("NTR"), Genre("Nurse"), Genre("Orgy"), Genre("Plot"), Genre("POV"),
-        Genre("Pregnant"), Genre("Public Sex"), Genre("Rape"), Genre("Reverse Rape"), Genre("Rimjob"),
-        Genre("Scat"), Genre("School Girl"), Genre("Shota"), Genre("Softcore"), Genre("Swimsuit"),
-        Genre("Teacher"), Genre("Tentacle"), Genre("Threesome"), Genre("Toys"), Genre("Trap"),
-        Genre("Tsundere"), Genre("Ugly Bastard"), Genre("Uncensored"), Genre("Vanilla"), Genre("Virgin"),
-        Genre("Watersports"), Genre("X-Ray"), Genre("Yaoi"), Genre("Yuri"),
+        Genre("3D"),
+        Genre("Ahegao"),
+        Genre("Anal"),
+        Genre("BDSM"),
+        Genre("Big Boobs"),
+        Genre("Blow Job"),
+        Genre("Bondage"),
+        Genre("Boob Job"),
+        Genre("Censored"),
+        Genre("Comedy"),
+        Genre("Cosplay"),
+        Genre("Creampie"),
+        Genre("Dark Skin"),
+        Genre("Erotic Game"),
+        Genre("Facial"),
+        Genre("Fantasy"),
+        Genre("Filmed"),
+        Genre("Foot Job"),
+        Genre("Futanari"),
+        Genre("Gangbang"),
+        Genre("Glasses"),
+        Genre("Hand Job"),
+        Genre("Harem"),
+        Genre("HD"),
+        Genre("Horror"),
+        Genre("Incest"),
+        Genre("Inflation"),
+        Genre("Lactation"),
+        Genre("Loli"),
+        Genre("Maid"),
+        Genre("Masturbation"),
+        Genre("Milf"),
+        Genre("Mind Break"),
+        Genre("Mind Control"),
+        Genre("Monster"),
+        Genre("NTR"),
+        Genre("Nurse"),
+        Genre("Orgy"),
+        Genre("Plot"),
+        Genre("POV"),
+        Genre("Pregnant"),
+        Genre("Public Sex"),
+        Genre("Rape"),
+        Genre("Reverse Rape"),
+        Genre("Rimjob"),
+        Genre("Scat"),
+        Genre("School Girl"),
+        Genre("Shota"),
+        Genre("Softcore"),
+        Genre("Swimsuit"),
+        Genre("Teacher"),
+        Genre("Tentacle"),
+        Genre("Threesome"),
+        Genre("Toys"),
+        Genre("Trap"),
+        Genre("Tsundere"),
+        Genre("Ugly Bastard"),
+        Genre("Uncensored"),
+        Genre("Vanilla"),
+        Genre("Virgin"),
+        Genre("Watersports"),
+        Genre("X-Ray"),
+        Genre("Yaoi"),
+        Genre("Yuri"),
     )
 
     internal class Year(val id: String) : AnimeFilter.CheckBox(id)
@@ -205,16 +260,25 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
     internal class State(val id: String, name: String) : AnimeFilter.CheckBox(name)
     private class StateList(states: List<State>) : AnimeFilter.Group<State>("Stato", states)
     private fun getStates() = listOf(
-        State("0", "In corso"), State("1", "Finito"), State("2", "Non rilasciato"), State("3", "Droppato"),
+        State("0", "In corso"),
+        State("1", "Finito"),
+        State("2", "Non rilasciato"),
+        State("3", "Droppato"),
     )
 
     internal class Lang(val id: String, name: String) : AnimeFilter.CheckBox(name)
     private class LangList(langs: List<Lang>) : AnimeFilter.Group<Lang>("Lingua", langs)
-    private fun getLangs() = listOf(Lang("0", "Subbato"), Lang("1", "Doppiato"))
+    private fun getLangs() = listOf(
+        Lang("0", "Subbato"),
+        Lang("1", "Doppiato"),
+    )
 
     override fun getFilterList(): AnimeFilterList = AnimeFilterList(
         AnimeFilter.Header("Ricerca per titolo ignora i filtri e viceversa"),
-        GenreList(getGenres()), YearList(getYears()), StateList(getStates()), LangList(getLangs()),
+        GenreList(getGenres()),
+        YearList(getYears()),
+        StateList(getStates()),
+        LangList(getLangs()),
     )
 
     private fun getSearchParameters(filters: AnimeFilterList): String {
@@ -224,10 +288,26 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
         var variantyear = 0
         filters.forEach { filter ->
             when (filter) {
-                is GenreList -> filter.state.forEach { if (it.state) { totalstring += "&categories%5B${variantgenre++}%5D=${it.id}" } }
-                is YearList -> filter.state.forEach { if (it.state) { totalstring += "&years%5B${variantyear++}%5D=${it.id}" } }
-                is StateList -> filter.state.forEach { if (it.state) { totalstring += "&states%5B${variantstate++}%5D=${it.id}" } }
-                is LangList -> filter.state.forEach { if (it.state) { totalstring += "&language%5B0%5D=${it.id}" } }
+                is GenreList -> filter.state.forEach {
+                    if (it.state) {
+                        totalstring += "&categories%5B${variantgenre++}%5D=${it.id}"
+                    }
+                }
+                is YearList -> filter.state.forEach {
+                    if (it.state) {
+                        totalstring += "&years%5B${variantyear++}%5D=${it.id}"
+                    }
+                }
+                is StateList -> filter.state.forEach {
+                    if (it.state) {
+                        totalstring += "&states%5B${variantstate++}%5D=${it.id}"
+                    }
+                }
+                is LangList -> filter.state.forEach {
+                    if (it.state) {
+                        totalstring += "&language%5B0%5D=${it.id}"
+                    }
+                }
                 else -> {}
             }
         }
