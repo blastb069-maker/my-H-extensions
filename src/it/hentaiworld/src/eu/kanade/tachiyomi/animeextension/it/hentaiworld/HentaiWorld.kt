@@ -88,10 +88,12 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
         if (alt != null && !title.contains(alt, true)) {
             description = (description ?: "") + "\n\nTitolo alternativo: $alt"
         }
-        val txt = document.text()
+        val statusText = document.selectFirst(
+            ".status, .stato, a[href*='status='], dd:contains(In corso), dd:contains(Finito)"
+        )?.text().orEmpty()
         status = when {
-            txt.contains("In corso") -> SAnime.ONGOING
-            txt.contains("Finito") -> SAnime.COMPLETED
+            statusText.contains("In corso", true) -> SAnime.ONGOING
+            statusText.contains("Finito", true) -> SAnime.COMPLETED
             else -> SAnime.UNKNOWN
         }
     }
@@ -150,6 +152,23 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
             ?.takeIf { it.isNotBlank() && !it.contains("a-ads.com", true) }
             ?.let { return resolveUrl(it, ref) }
 
+        // 4) Fallback: iframe embed (se il player è esterno e contiene un link video)
+        val iframeUrl = doc.selectFirst("iframe[src]")?.attr("abs:src")
+            ?.takeIf { it.isNotBlank() && !it.contains("a-ads.com", true) }
+        if (iframeUrl != null) {
+            val iframeHtml = runCatching {
+                client.newCall(GET(iframeUrl, ref)).execute().body.string()
+            }.getOrNull().orEmpty()
+            Regex("""https?://[^"'\s<>]+\.(?:m3u8|mp4)[^"'\s<>]*""")
+                .findAll(iframeHtml)
+                .map { it.value }
+                .filterNot { it.contains("a-ads.com", true) }
+                .distinct()
+                .toList()
+                .takeIf { it.isNotEmpty() }
+                ?.let { urls -> return urls.flatMap { resolveUrl(it, ref) } }
+        }
+
         return emptyList()
     }
 
@@ -161,7 +180,7 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
             val links = Regex("""(?m)^(?!#)[^\s]+""").findAll(playlist).map { it.value }.toList()
             if (links.isEmpty()) return listOf(Video(url, "HLS", url, headers = ref))
             links.mapIndexed { i, link ->
-                val full = if (link.startsWith("http")) link else url.substringBeforeLast("/") + "/" + link
+                val full = if (link.startsWith("http")) link else url.substringBeforeLast("/") + "/" + link.removePrefix("./")
                 Video(full, qualities.getOrElse(i) { "Q${i + 1}" }, full, headers = ref)
             }
         }.getOrElse { listOf(Video(url, "HLS", url, headers = ref)) }
