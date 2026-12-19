@@ -196,12 +196,13 @@ jobs:
 
           cp repo/apk/*.apk inspector-apk/
 
-          find inspector-apk -type f -iname '*hentaizm*.apk' -delete
+          DELETED_COUNT=$(find inspector-apk -type f -iname '*hentaizm*.apk' -print -delete | wc -l)
 
           INSPECTOR_COUNT=$(find inspector-apk -maxdepth 1 -type f -name '*.apk' | wc -l)
 
           echo "Repository APKs: $REPO_COUNT"
           echo "Inspector APKs: $INSPECTOR_COUNT"
+          echo "Excluded HentaiZM APKs: $DELETED_COUNT"
 
           echo "========== HENTAIZM CHECK =========="
 
@@ -209,12 +210,7 @@ jobs:
             echo "ERROR: HentaiZM was not excluded from Inspector!"
             exit 1
           else
-            echo "OK: HentaiZM excluded from Inspector."
-          fi
-
-          if [ "$INSPECTOR_COUNT" -ge "$REPO_COUNT" ]; then
-            echo "ERROR: Inspector APK count is not lower than repository APK count."
-            exit 1
+            echo "OK: HentaiZM excluded from Inspector (or not present)."
           fi
 
           echo "========== RUNNING INSPECTOR =========="
