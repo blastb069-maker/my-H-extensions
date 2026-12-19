@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -166,9 +167,16 @@ jobs:
           python3 ./.github/scripts/move-apks.py
           find repo/apk -type f -name 'aniyomi-it.hanime*.apk' -delete
           echo "APK count: $(find repo/apk -maxdepth 1 -name '*.apk' | wc -l)"
+
           INSPECTOR_LINK="$(curl -s "https://api.github.com/repos/aniyomiorg/aniyomi-extensions-inspector/releases/latest" | jq -r '.assets[0].browser_download_url')"
           curl -L "$INSPECTOR_LINK" -o ./Inspector.jar
-          java -jar ./Inspector.jar "repo/apk" "output.json" "tmp"
+
+          mkdir -p inspector-apk
+          cp repo/apk/*.apk inspector-apk/
+          find inspector-apk -type f -iname '*hentaizm*.apk' -delete
+
+          java -jar ./Inspector.jar "inspector-apk" "output.json" "tmp"
+
           python3 ./.github/scripts/create-repo.py
 
       - name: Deploy to repo branch
