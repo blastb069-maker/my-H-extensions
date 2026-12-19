@@ -43,7 +43,8 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
 
     override fun popularAnimeSelector(): String = "a.hs-rankrow"
 
-    override fun popularAnimeRequest(page: Int): Request = GET("$baseUrl/toplist")
+    override fun popularAnimeRequest(page: Int): Request =
+        GET(if (page == 1) "$baseUrl/toplist" else "$baseUrl/toplist?page=$page")
 
     override fun popularAnimeFromElement(element: Element): SAnime {
         val anime = SAnime.create()
@@ -86,10 +87,14 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
 
     override fun searchAnimeRequest(page: Int, query: String, filters: AnimeFilterList): Request {
         val parameters = getSearchParameters(filters)
-        return if (parameters.isEmpty()) {
-            GET("$baseUrl/filter?search=$query&page=$page")
+        val searchPart = if (query.isNotBlank()) "search=$query" else ""
+        val combined = listOf(searchPart, parameters.trimStart('&'))
+            .filter { it.isNotBlank() }
+            .joinToString("&")
+        return if (combined.isEmpty()) {
+            GET("$baseUrl/filter?page=$page")
         } else {
-            GET("$baseUrl/filter?$parameters&page=$page")
+            GET("$baseUrl/filter?$combined&page=$page")
         }
     }
 
@@ -143,11 +148,26 @@ class HentaiSaturn : ConfigurableAnimeSource, ParsedAnimeHttpSource() {
         val episodePage = client.newCall(GET(baseUrl + episode.url)).execute().asJsoup()
         val watchUrl = episodePage.selectFirst("a[href*=/watch]")?.attr("abs:href")
             ?: return GET(baseUrl + episode.url)
-        return if (watchUrl.contains("?")) GET("$watchUrl&s=alt") else GET("$watchUrl?s=alt")
+        return GET(watchUrl)
     }
 
     override fun videoListParse(response: Response): List<Video> {
-        val document = response.asJsoup()
+        val baseWatchUrl = response.request.url.toString()
+        val doc = response.asJsoup()
+
+        val primary = parseVideoFromDoc(doc)
+        if (primary.isNotEmpty()) return primary
+
+        // Fallback sul server alternativo (&s=alt) se il principale è vuoto
+        val altUrl = if (baseWatchUrl.contains("?")) "$baseWatchUrl&s=alt" else "$baseWatchUrl?s=alt"
+        val altDoc = runCatching {
+            client.newCall(GET(altUrl, Headers.headersOf("Referer", baseWatchUrl))).execute().asJsoup()
+        }.getOrNull() ?: return emptyList()
+
+        return parseVideoFromDoc(altDoc)
+    }
+
+    private fun parseVideoFromDoc(document: Document): List<Video> {
         val referer = document.location()
         val html = document.html()
 
