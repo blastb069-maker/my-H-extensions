@@ -88,8 +88,8 @@ class HentaiWorld : ParsedAnimeHttpSource(), ConfigurableAnimeSource {
         if (alt != null && !title.contains(alt, true)) {
             description = (description ?: "") + "\n\nTitolo alternativo: $alt"
         }
-        val statusText = document.selectFirst(
-            ".status, .stato, a[href*='status='], dd:contains(In corso), dd:contains(Finito)"
+       val statusText = document.selectFirst(
+            ".status, .stato, a[href*='status='], dd:contains(In corso), dd:contains(Finito)",
         )?.text().orEmpty()
         status = when {
             statusText.contains("In corso", true) -> SAnime.ONGOING
