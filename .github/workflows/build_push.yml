@@ -1,4 +1,3 @@
-
 name: CI
 
 on:
@@ -161,23 +160,72 @@ jobs:
 
       - name: Create repo artifacts
         run: |
+          set -e
+
           chmod +x ./.github/scripts/prune-incomplete-extensions.sh
           ./.github/scripts/prune-incomplete-extensions.sh
+
           find ~/apk-artifacts -type f -name 'aniyomi-it.hanime*.apk' -delete
+
           python3 ./.github/scripts/move-apks.py
+
           find repo/apk -type f -name 'aniyomi-it.hanime*.apk' -delete
-          echo "APK count: $(find repo/apk -maxdepth 1 -name '*.apk' | wc -l)"
 
-          INSPECTOR_LINK="$(curl -s "https://api.github.com/repos/aniyomiorg/aniyomi-extensions-inspector/releases/latest" | jq -r '.assets[0].browser_download_url')"
-          curl -L "$INSPECTOR_LINK" -o ./Inspector.jar
+          echo "========== REPOSITORY APKs =========="
+          REPO_COUNT=$(find repo/apk -maxdepth 1 -type f -name '*.apk' | wc -l)
+          echo "Repository APK count: $REPO_COUNT"
 
+          if [ "$REPO_COUNT" -eq 0 ]; then
+            echo "ERROR: No APK files found in repo/apk"
+            exit 1
+          fi
+
+          INSPECTOR_LINK="$(curl -fsSL "https://api.github.com/repos/aniyomiorg/aniyomi-extensions-inspector/releases/latest" | jq -r '.assets[0].browser_download_url')"
+
+          if [ -z "$INSPECTOR_LINK" ] || [ "$INSPECTOR_LINK" = "null" ]; then
+            echo "ERROR: Unable to find Inspector download URL"
+            exit 1
+          fi
+
+          curl -fL "$INSPECTOR_LINK" -o ./Inspector.jar
+
+          echo "========== PREPARING INSPECTOR =========="
+
+          rm -rf inspector-apk
           mkdir -p inspector-apk
+
           cp repo/apk/*.apk inspector-apk/
+
           find inspector-apk -type f -iname '*hentaizm*.apk' -delete
+
+          INSPECTOR_COUNT=$(find inspector-apk -maxdepth 1 -type f -name '*.apk' | wc -l)
+
+          echo "Repository APKs: $REPO_COUNT"
+          echo "Inspector APKs: $INSPECTOR_COUNT"
+
+          echo "========== HENTAIZM CHECK =========="
+
+          if find inspector-apk -type f -iname '*hentaizm*.apk' | grep -q .; then
+            echo "ERROR: HentaiZM was not excluded from Inspector!"
+            exit 1
+          else
+            echo "OK: HentaiZM excluded from Inspector."
+          fi
+
+          if [ "$INSPECTOR_COUNT" -ge "$REPO_COUNT" ]; then
+            echo "ERROR: Inspector APK count is not lower than repository APK count."
+            exit 1
+          fi
+
+          echo "========== RUNNING INSPECTOR =========="
 
           java -jar ./Inspector.jar "inspector-apk" "output.json" "tmp"
 
+          echo "========== GENERATING REPOSITORY =========="
+
           python3 ./.github/scripts/create-repo.py
+
+          echo "========== REPOSITORY GENERATION COMPLETED =========="
 
       - name: Deploy to repo branch
         uses: peaceiris/actions-gh-pages@v4
