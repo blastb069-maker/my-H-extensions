@@ -1,3 +1,4 @@
+
 import json
 import os
 import re
@@ -15,7 +16,20 @@ APPLICATION_ICON_320_REGEX = re.compile(
 )
 LANGUAGE_REGEX = re.compile(r"aniyomi-([^\.]+)")
 
+HENTAIZM_PACKAGE = "eu.kanade.tachiyomi.animeextension.tr.hentaizm"
+
+HENTAIZM_SOURCES = [
+    {
+        "name": "HentaiZM",
+        "lang": "tr",
+        "id": "9058842310298227429",
+        "baseUrl": "https://www.hentaizm6.online/",
+        "versionId": 1,
+    }
+]
+
 *_, ANDROID_BUILD_TOOLS = (Path(os.environ["ANDROID_HOME"]) / "build-tools").iterdir()
+
 REPO_DIR = Path("repo")
 REPO_APK_DIR = REPO_DIR / "apk"
 REPO_ICON_DIR = REPO_DIR / "icon"
@@ -29,6 +43,9 @@ index_data = []
 index_min_data = []
 
 for apk in REPO_APK_DIR.iterdir():
+    if not apk.is_file() or apk.suffix.lower() != ".apk":
+        continue
+
     badging = subprocess.check_output(
         [
             ANDROID_BUILD_TOOLS / "aapt",
@@ -39,8 +56,11 @@ for apk in REPO_APK_DIR.iterdir():
         ]
     ).decode()
 
-    package_info = next(x for x in badging.splitlines() if x.startswith("package: "))
-    package_name = PACKAGE_NAME_REGEX.search(package_info).group(1)    
+    package_info = next(
+        x for x in badging.splitlines() if x.startswith("package: ")
+    )
+
+    package_name = PACKAGE_NAME_REGEX.search(package_info).group(1)
     application_icon = APPLICATION_ICON_320_REGEX.search(badging).group(1)
 
     with ZipFile(apk) as z, z.open(application_icon) as i, (
@@ -49,7 +69,17 @@ for apk in REPO_APK_DIR.iterdir():
         f.write(i.read())
 
     language = LANGUAGE_REGEX.search(apk.name).group(1)
-    sources = inspector_data[package_name]
+
+    sources = inspector_data.get(package_name)
+
+    if sources is None:
+        if package_name == HENTAIZM_PACKAGE:
+            sources = HENTAIZM_SOURCES
+            print("Using saved HentaiZM source metadata.")
+        else:
+            raise KeyError(
+                f"Inspector did not return metadata for {package_name}"
+            )
 
     if len(sources) == 1:
         source_language = sources[0]["lang"]
@@ -70,6 +100,7 @@ for apk in REPO_APK_DIR.iterdir():
         "version": VERSION_NAME_REGEX.search(package_info).group(1),
         "nsfw": int(IS_NSFW_REGEX.search(badging).group(1)),
     }
+
     min_data = {
         **common_data,
         "sources": [],
@@ -86,6 +117,7 @@ for apk in REPO_APK_DIR.iterdir():
         )
 
     index_min_data.append(min_data)
+
     index_data.append(
         {
             **common_data,
@@ -100,7 +132,6 @@ index_min_data.sort(key=lambda x: x["pkg"])
 
 with (REPO_DIR / "index.json").open("w", encoding="utf-8") as f:
     index_data_str = json.dumps(index_data, ensure_ascii=False, indent=2)
-
     print(index_data_str)
     f.write(index_data_str)
 
@@ -108,6 +139,7 @@ with (REPO_DIR / "index.min.json").open("w", encoding="utf-8") as f:
     json.dump(index_min_data, f, ensure_ascii=False, separators=(",", ":"))
 
 apk_files = sorted(REPO_APK_DIR.glob("*.apk"))
+
 if not apk_files:
     raise SystemExit("No APK files found in repo/apk")
 
@@ -119,6 +151,7 @@ cert_output = subprocess.check_output(
 fingerprint_line = next(
     line for line in cert_output.splitlines() if "SHA256:" in line
 )
+
 signing_key_fingerprint = (
     fingerprint_line.split("SHA256:", 1)[1].strip().replace(":", "").lower()
 )
